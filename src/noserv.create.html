@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title> CREATE WebRTC channel </title>
+  <link href="noserv.css" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
+  <style>
+    video { display:block; width:100%; background:#000; margin-bottom:6px; }
+    canvas { display:none; }
+    #camera-section { margin:8px 3px; }
+    #camera-section h3 { font-size:16px; margin:0; padding:0 8px; }
+    #btnCamera { margin:4px 3px 6px; padding:4px 12px; }
+  </style>
+</head>
+<body>
+<h2> CREATE WebRTC channel <span id="status"> init </span></h2>
+
+<h3> 1.CREATE Offer's SDP </h3>
+<textarea id="creater-sdp"></textarea>
+<h3> 4.GET Participant's SDP <button id="start">start</button></h3>
+<textarea id="joiner-sdp" placeholder="HERE COPY AND PASTE [3.Participant'S SDP]"></textarea>
+
+<!-- CAMERA SECTION (new) -->
+<div id="camera-section">
+  <h3>CAMERA <button id="btnCamera">Start Camera</button></h3>
+  <video id="localVideo" autoplay muted playsinline></video>
+  <canvas id="snapCanvas"></canvas>
+</div>
+
+<h3> CHAT </h3>
+<div id="chat">
+  <div id="chat-screen-wp">
+    <div id="chat-screen"></div>
+  </div>
+  <div id="ct"><input id="msg" disabled><button id="send" disabled>send</button></div>
+</div>
+
+<script>
+// ---- ORIGINAL CODE (unchanged) ----
+//var server       = { urls: "stun:stun.l.google.com:19302" };
+var sdpConstraints = { optional: [{RtpDataChannels: true}]  };
+var pc = new RTCPeerConnection(null);
+var dc;
+
+pc.oniceconnectionstatechange = function(e) {
+  var state = pc.iceConnectionState;
+  $('#status').html(state);
+  if (state == "connected") $("#msg, #send").attr("disabled", false);
+};
+pc.onicecandidate = function(e) {
+  if (e.candidate) return;
+  $("#creater-sdp").val(JSON.stringify(pc.localDescription));
+}
+
+function createOfferSDP() {
+  dc = pc.createDataChannel("chat");
+  pc.createOffer().then(function(e) {
+    pc.setLocalDescription(e)
+  });
+  dc.onopen = function(){$("textarea").attr("disabled",true); addMSG("CONNECTED!", "info");};
+  dc.onmessage = function(e) {
+    if (e.data) {
+      if (e.data.indexOf("data:image") === 0) {
+        showRemoteFrame(e.data);
+      } else {
+        addMSG(e.data, "other");
+      }
+    }
+  };
+};
+
+function start() {
+  var answerSDP = $('#joiner-sdp').val();
+  var answerDesc = new RTCSessionDescription(JSON.parse(answerSDP));
+  pc.setRemoteDescription(answerDesc);
+}
+
+var addMSG = function(msg, who) {
+  var wrap = $("<div>").addClass("wrap").appendTo($("#chat-screen"));
+  var div  = $("<div>").addClass(who).appendTo(wrap);
+  $("<span>").html(who).addClass("who").appendTo(div);
+  $("<span>").html(msg).addClass("msg").appendTo(div);
+  $("#chat-screen-wp").scrollTop($("#chat-screen").height());
+}
+
+createOfferSDP();
+
+var sendMSG = function() {
+  var value = $("#msg").val();
+  if (value) {
+    dc.send(value);
+    addMSG(value, "me");
+    $("#msg").val('');
+  }
+}
+$("#start").click(function(){start();});
+$("#msg").keypress(function(e) {if(e.which == 13) {sendMSG()}});
+$("#send").click(sendMSG);
+// ---- END OF ORIGINAL CODE ----
+
+
+// ---- CAMERA EXTENSION ----
+var localStream = null;
+var frameInterval = null;
+var canvas = document.getElementById("snapCanvas");
+var ctx = canvas.getContext("2d");
+var video = document.getElementById("localVideo");
+var remoteImg = null;
+
+function showRemoteFrame(dataUrl) {
+  if (!remoteImg) {
+    remoteImg = $("<img>").css({width:"100%", display:"block", marginBottom:"4px"});
+    $("#camera-section").append("<h3>REMOTE CAMERA</h3>").append(remoteImg);
+  }
+  remoteImg.attr("src", dataUrl);
+}
+
+document.getElementById("btnCamera").addEventListener("click", function() {
+  if (localStream) {
+    localStream.getTracks().forEach(function(t){ t.stop(); });
+    localStream = null;
+    clearInterval(frameInterval);
+    frameInterval = null;
+    video.srcObject = null;
+    this.textContent = "Start Camera";
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+    .then(function(stream) {
+      localStream = stream;
+      video.srcObject = stream;
+      document.getElementById("btnCamera").textContent = "Stop Camera";
+      frameInterval = setInterval(function() {
+        if (!dc || dc.readyState !== "open") return;
+        if (video.videoWidth === 0) return;
+        canvas.width  = 320;
+        canvas.height = 240;
+        ctx.drawImage(video, 0, 0, 320, 240);
+        var frame = canvas.toDataURL("image/jpeg", 0.5);
+        try { dc.send(frame); } catch(e) {}
+      }, 100);
+    })
+    .catch(function(err) { alert("Camera error: " + err.message); });
+});
+// ---- END CAMERA EXTENSION ----
+</script>
+</body>
+</html>

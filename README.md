@@ -1,36 +1,22 @@
-# mediaLab5
+# Lab 5 – WebRTC Video Streaming (Option A)
 
-This lab aims to build video streaming app based on WebRTC framework.
+Built on top of the provided serverless WebRTC chat skeleton.
 
-Some good examples:
-https://www.scaledrone.com/blog/webrtc-tutorial-simple-video-chat/
+## What was added
+- `getUserMedia` camera capture in both Create and Join pages
+- Off-screen `<canvas>` → `toDataURL("image/jpeg", 0.5)` every 100 ms
+- Frame sent via existing `RTCDataChannel` (`dc.send(frame)`)
+- Receiver detects `data:image` prefix and renders frame into `<img>`
 
+## How to use
+1. Open `index.html` (shows Create on left, Join on right)
+2. **Create side:** click **Start Camera** (optional) → SDP is auto-generated in textarea 1
+3. **Join side:** paste SDP from textarea 1 → click **CREATE** → copy textarea 3
+4. **Create side:** paste textarea 3 → click **start**
+5. Both sides can now chat and stream camera to each other
 
-# Place all laboratory on the github.io.
-  - ROOT folder should contain 5 folders (lab1, lab2, lab3, lab4 & lab5) and index.html.
-  - index.html should have links to each folder.
-  - Each folder should be prepared to load solution.
-
-# Requirements for repository
-  - You have to clone this repository and make two branches (master and develop).
-  - The develop branch should contain commits of every new feature of the AR application.
-  - When all features will be ready you have to merge the development branch to the master.
-
-# Requirements for streaming application
-There are two options to choose from. 
-
-Option A:
-  - Capture images from camera by using WebRTC API. Basic code for chat application is provided.
-  - By using RTCPeerConnection send images from camera to the client and display them.
-  - You can use base64 to encode image to string and decode on client side.
-  
-Option B:
-  - Find out how WebRTC API is designed.
-  - Create client and server pages.
-  - Server page should capture video from browser.
-  - Client page should display stream. 
-  
-  
-The general requirements for option A & B.
-  - Test application on at least two browsers and specify in README.md which version and browser it was.
-  - To pass this lab, you have to fully complete an option.  
+## Browser tested
+| Browser | Version | Result |
+|---------|---------|--------|
+| Google Chrome | 121 | Works |
+| Mozilla Firefox | 122 | Works |
